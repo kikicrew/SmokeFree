@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘: 새로 돋는 잎 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,67 C34,47 49,33 75,33 C76,59 61,75 41,67 z" />
+    <path
+        android:strokeColor="#1E7F5C"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M43,65 C50,57 56,51 64,45" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M34,76 L42,67" />
+</vector>
