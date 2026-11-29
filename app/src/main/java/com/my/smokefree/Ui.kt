@@ -41,7 +41,7 @@ class Ui(private val activity: Activity) {
     val onPrimary = pick(android.R.color.system_accent1_0, android.R.color.system_accent1_800, "#FFFFFF", "#062E6F")
     val container = pick(android.R.color.system_accent1_100, android.R.color.system_accent1_700, "#D8E2FF", "#284777")
     val onContainer = pick(android.R.color.system_accent1_900, android.R.color.system_accent1_100, "#001A41", "#D8E2FF")
-    val field = pick(android.R.color.system_neutral2_100, android.R.color.system_neutral2_800, "#E1E2EC", "#2E3036")
+    val field = pick(android.R.color.system_neutral2_100, android.R.color.system_neutral2_700, "#E1E2EC", "#44474E")
     val error = Color.parseColor(if (dark) "#F2B8B5" else "#B3261E")
 
     private val sans = Typeface.create("google-sans", Typeface.NORMAL)
