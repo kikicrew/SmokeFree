@@ -27,8 +27,8 @@ class MainActivity : Activity() {
     lateinit var store: Store
     lateinit var content: LinearLayout
 
-    /** 1초마다 부를 일 (홈의 시계) */
-    var tick: (() -> Unit)? = null
+    /** 홈의 시계 갱신. 다음에 다시 부를 때까지의 시간(ms)을 돌려줌 */
+    var tick: (() -> Long)? = null
 
     private lateinit var scroll: ScrollView
     private lateinit var nav: LinearLayout
@@ -36,11 +36,18 @@ class MainActivity : Activity() {
     private var keyboardUp = false
 
     private val handler = Handler(Looper.getMainLooper())
-    private val ticker = object : Runnable {
-        override fun run() {
-            tick?.invoke()
-            handler.postDelayed(this, 1000)
-        }
+    private val ticker: Runnable = Runnable { runTick() }
+
+    /** 바꿀 것이 있는 화면에서만, 바뀔 때가 되면 깨어남 */
+    private fun runTick() {
+        val wait = tick?.invoke() ?: return
+        handler.removeCallbacks(ticker)
+        handler.postDelayed(ticker, wait)
+    }
+
+    private fun restartTick() {
+        handler.removeCallbacks(ticker)
+        handler.post(ticker)
     }
 
     private val tabs = listOf(
@@ -90,7 +97,7 @@ class MainActivity : Activity() {
         // 입력 중인 설정 화면은 다시 그리지 않음
         val editing = !store.ready || tab == 3
         if (content.childCount == 0 || !editing) render()
-        handler.post(ticker)
+        restartTick()
     }
 
     override fun onPause() {
@@ -117,6 +124,7 @@ class MainActivity : Activity() {
             }
         }
         drawNav()
+        restartTick()
     }
 
     fun select(index: Int) {

@@ -82,6 +82,15 @@ class LogicTest {
     }
 
     @Test
+    fun moneySpentSoFar() {
+        val p = plan().copy(smokedMonths = 12)
+        assertEquals(1_643_625L, Logic.spentBefore(p))
+        assertEquals(0L, Logic.spentBefore(plan()))
+        val entries = listOf(smoke(1), smoke(2), Entry(3, Kind.RESIST, "커피"))
+        assertEquals(450L, Logic.spentLogged(p, entries))
+    }
+
+    @Test
     fun daysToSaveRoundsUp() {
         assertEquals(3L, Logic.daysToSave(plan(), 9001))
         assertEquals(null, Logic.daysToSave(plan().copy(packPrice = 0), 100))
@@ -120,12 +129,15 @@ class LogicTest {
         assertEquals("내쉬세요", Logic.breath(11_000).label)
         assertEquals(0.5f, Logic.breath(11_000).size, 0.001f)
         assertEquals("들이쉬세요", Logic.breath(14_000).label)
+        assertEquals(Logic.FRAME, Logic.breath(0).redrawIn)
+        assertEquals(3_000L, Logic.breath(5_000).redrawIn)
     }
 
     @Test
     fun formatting() {
-        assertEquals("00:01:05", Logic.duration(65_000))
-        assertEquals("2일 03:00:00", Logic.duration(2 * Logic.DAY + 3 * Logic.HOUR))
+        assertEquals("1분", Logic.duration(65_000))
+        assertEquals("3시간 0분", Logic.duration(3 * Logic.HOUR))
+        assertEquals("2일 3시간 5분", Logic.duration(2 * Logic.DAY + 3 * Logic.HOUR + 5 * Logic.MINUTE))
         assertEquals("1,234,500원", Logic.won(1_234_500))
     }
 

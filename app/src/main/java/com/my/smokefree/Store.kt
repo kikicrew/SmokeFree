@@ -18,6 +18,7 @@ class Store(context: Context) {
             perDay = p.getInt("perDay", 10),
             packPrice = p.getInt("packPrice", 4500),
             perPack = p.getInt("perPack", 20),
+            smokedMonths = p.getInt("smokedMonths", 0),
         )
         set(v) {
             p.edit()
@@ -27,6 +28,7 @@ class Store(context: Context) {
                 .putInt("perDay", v.perDay)
                 .putInt("packPrice", v.packPrice)
                 .putInt("perPack", v.perPack)
+                .putInt("smokedMonths", v.smokedMonths)
                 .apply()
         }
 

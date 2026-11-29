@@ -24,12 +24,15 @@ data class Plan(
     val perDay: Int,
     val packPrice: Int,
     val perPack: Int,
+    /** 지금까지 담배를 피운 기간 (개월). 0 = 입력 안 함 */
+    val smokedMonths: Int = 0,
 )
 
 data class DayStat(val day: LocalDate, val smoked: Int, val resisted: Int)
 data class Milestone(val after: Long, val label: String, val effect: String)
 data class Badge(val title: String, val desc: String, val earned: Boolean)
-data class Breath(val label: String, val size: Float)
+/** redrawIn: 다음에 다시 그려야 할 때까지의 시간(ms) */
+data class Breath(val label: String, val size: Float, val redrawIn: Long)
 
 /** 안드로이드에 의존하지 않는 계산 전부 (단위 테스트 대상) */
 object Logic {
@@ -37,6 +40,9 @@ object Logic {
     const val HOUR = 60 * MINUTE
     const val DAY = 24 * HOUR
     const val CRAVING_TIME = 3 * MINUTE
+    /** 움직이는 그림의 다시 그리기 간격 (초당 약 30번) */
+    const val FRAME = 33L
+    private const val DAYS_PER_MONTH = 365.25 / 12
 
     val TRIGGERS = listOf("식후", "커피", "스트레스", "술자리", "심심함", "아침 기상", "일·공부", "기타")
 
@@ -103,6 +109,15 @@ object Logic {
     fun saved(plan: Plan, entries: List<Entry>, now: Long): Long =
         avoided(plan, entries, now) * plan.packPrice / plan.perPack.coerceAtLeast(1)
 
+    /** 앱을 쓰기 전에 담배에 쓴 돈 (흡연 기간 × 하루 개비 수, 지금 가격으로 추정) */
+    fun spentBefore(plan: Plan): Long =
+        (plan.perDay * (plan.smokedMonths * DAYS_PER_MONTH) * plan.packPrice /
+            plan.perPack.coerceAtLeast(1)).toLong()
+
+    /** 앱에 '피움'으로 기록한 담배 값 */
+    fun spentLogged(plan: Plan, entries: List<Entry>): Long =
+        entries.count { it.kind == Kind.SMOKE }.toLong() * plan.packPrice / plan.perPack.coerceAtLeast(1)
+
     /** 남은 금액을 모으는 데 걸리는 날 수. 계산할 수 없으면 null */
     fun daysToSave(plan: Plan, remaining: Long): Long? {
         val daily = plan.perDay.toDouble() * plan.packPrice / plan.perPack.coerceAtLeast(1)
@@ -155,17 +170,24 @@ object Logic {
     fun breath(elapsed: Long): Breath {
         val t = elapsed.coerceAtLeast(0) % 14_000
         return when {
-            t < 4_000 -> Breath("들이쉬세요", t / 4_000f)
-            t < 8_000 -> Breath("잠시 멈춤", 1f)
-            else -> Breath("내쉬세요", 1f - (t - 8_000) / 6_000f)
+            t < 4_000 -> Breath("들이쉬세요", t / 4_000f, FRAME)
+            // 멈춰 있는 동안은 그림이 안 변하므로 끝날 때까지 쉼
+            t < 8_000 -> Breath("잠시 멈춤", 1f, 8_000 - t)
+            else -> Breath("내쉬세요", 1f - (t - 8_000) / 6_000f, FRAME)
         }
     }
 
+    /** 분 단위 표시 (화면을 1분에 한 번만 바꾸면 됨) */
     fun duration(ms: Long): String {
-        val s = ms.coerceAtLeast(0) / 1000
-        val clock = String.format(Locale.US, "%02d:%02d:%02d", s % 86_400 / 3600, s % 3600 / 60, s % 60)
-        val days = s / 86_400
-        return if (days > 0) "${days}일 $clock" else clock
+        val total = ms.coerceAtLeast(0) / MINUTE
+        val days = total / 1440
+        val hours = total % 1440 / 60
+        val minutes = total % 60
+        return when {
+            days > 0 -> "${days}일 ${hours}시간 ${minutes}분"
+            hours > 0 -> "${hours}시간 ${minutes}분"
+            else -> "${minutes}분"
+        }
     }
 
     fun won(v: Long): String = String.format(Locale.KOREA, "%,d원", v)

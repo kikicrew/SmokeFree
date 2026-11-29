@@ -19,9 +19,11 @@ fun MainActivity.homeScreen() {
     when {
         quitting -> {
             ui.text(hero, "담배 없이 지낸 시간", 15f, ui.onContainer, 500)
-            val clock = ui.text(hero, Logic.duration(Logic.smokeFree(plan, entries, now, zone)), 40f, ui.onContainer, 500)
+            val clock = ui.text(hero, Logic.duration(Logic.smokeFree(plan, entries, now, zone)), 36f, ui.onContainer, 500)
             tick = {
-                clock.text = Logic.duration(Logic.smokeFree(plan, entries, System.currentTimeMillis(), zone))
+                val free = Logic.smokeFree(plan, entries, System.currentTimeMillis(), zone)
+                clock.text = Logic.duration(free)
+                Logic.MINUTE - free % Logic.MINUTE
             }
         }
 
@@ -49,16 +51,18 @@ fun MainActivity.homeScreen() {
             tick = {
                 val t = System.currentTimeMillis()
                 if (t >= quit || Logic.dateOf(t, zone) != today) render()
+                Logic.MINUTE - t % Logic.MINUTE
             }
         }
 
         else -> {
             ui.text(hero, "금연 시작까지", 15f, ui.onContainer, 500)
-            val clock = ui.text(hero, Logic.duration(quit - now), 40f, ui.onContainer, 500)
+            val clock = ui.text(hero, Logic.duration(quit - now), 36f, ui.onContainer, 500)
             tick = {
                 val t = System.currentTimeMillis()
                 clock.text = Logic.duration(quit - t)
                 if (t >= quit) render()
+                (quit - t).coerceAtLeast(0) % Logic.MINUTE + 1
             }
         }
     }
@@ -80,6 +84,26 @@ fun MainActivity.homeScreen() {
         textSize = 20f
     }
     if (reducing) ui.button(content, "한 개비 피웠어요", filled = false) { record(Kind.SMOKE) }
+
+    val before = Logic.spentBefore(plan)
+    val logged = Logic.spentLogged(plan, entries)
+    val smokedCount = entries.count { it.kind == Kind.SMOKE }
+    ui.section(content, "지금까지 담배에 쓴 돈")
+    val spent = ui.card(content)
+    ui.text(spent, Logic.won(before + logged), 30f, ui.ink, 700)
+    if (plan.smokedMonths > 0) {
+        val period = listOf(plan.smokedMonths / 12 to "년", plan.smokedMonths % 12 to "개월")
+            .filter { it.first > 0 }
+            .joinToString(" ") { "${it.first}${it.second}" }
+        ui.text(spent, "그동안 ${period}: 약 ${Logic.won(before)}", 14f, ui.inkSoft)
+    }
+    ui.text(spent, "앱에 기록한 ${smokedCount}개비: ${Logic.won(logged)}", 14f, ui.inkSoft)
+    if (plan.smokedMonths > 0) {
+        ui.text(spent, "지금 담뱃값과 흡연량으로 계산한 추정치예요.", 12f, ui.inkSoft)
+            .setPadding(0, ui.dp(8), 0, 0)
+    } else {
+        ui.button(spent, "흡연 기간 입력하기", filled = false) { select(3) }
+    }
 
     if (quitting) {
         val free = Logic.smokeFree(plan, entries, now, zone)

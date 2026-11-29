@@ -38,12 +38,16 @@ class CravingActivity : Activity() {
         override fun run() {
             val elapsed = SystemClock.elapsedRealtime() - startedAt
             val left = (Logic.CRAVING_TIME - elapsed + 999) / 1000
-            timer.text =
-                if (left <= 0) "3분 버텼어요!"
-                else String.format(Locale.US, "%d:%02d", left / 60, left % 60)
             val next = tips[((elapsed / 20_000) % tips.size).toInt()]
             if (tip.text.toString() != next) tip.text = next
-            handler.postDelayed(this, 250)
+            if (left <= 0) {
+                // 끝나면 더 깨어나지 않고, 화면도 평소처럼 꺼지게 함
+                timer.text = "3분 버텼어요!"
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                return
+            }
+            timer.text = String.format(Locale.US, "%d:%02d", left / 60, left % 60)
+            handler.postDelayed(this, 1000 - elapsed % 1000)
         }
     }
 

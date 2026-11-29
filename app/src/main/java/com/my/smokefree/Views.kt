@@ -3,6 +3,7 @@ package com.my.smokefree
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
@@ -77,9 +78,17 @@ class BreathView(
         textAlign = Paint.Align.CENTER
         textSize = 20 * resources.displayMetrics.scaledDensity
     }
+    private val next = Runnable { invalidate() }
+
+    init {
+        // 부드러움보다 배터리: 높은 주사율이 필요 없음
+        if (Build.VERSION.SDK_INT >= 35) requestedFrameRate = 30f
+    }
 
     override fun onDraw(canvas: Canvas) {
-        val breath = Logic.breath(SystemClock.elapsedRealtime() - startedAt)
+        val elapsed = SystemClock.elapsedRealtime() - startedAt
+        val remaining = Logic.CRAVING_TIME - elapsed
+        val breath = Logic.breath(elapsed)
         val cx = width / 2f
         val cy = height / 2f
         val max = min(cx, cy)
@@ -87,10 +96,19 @@ class BreathView(
         paint.alpha = 70
         canvas.drawCircle(cx, cy, max, paint)
         paint.alpha = 255
-        canvas.drawCircle(cx, cy, max * (0.6f + 0.4f * breath.size), paint)
+        val size = if (remaining > 0) breath.size else 1f
+        canvas.drawCircle(cx, cy, max * (0.6f + 0.4f * size), paint)
         paint.color = ink
-        canvas.drawText(breath.label, cx, cy - (paint.ascent() + paint.descent()) / 2, paint)
-        postInvalidateOnAnimation()
+        val label = if (remaining > 0) breath.label else "수고했어요"
+        canvas.drawText(label, cx, cy - (paint.ascent() + paint.descent()) / 2, paint)
+        // 3분이 지나면 움직임을 멈춤
+        removeCallbacks(next)
+        if (remaining > 0) postDelayed(next, minOf(breath.redrawIn, remaining))
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) invalidate() else removeCallbacks(next)
     }
 }
 
