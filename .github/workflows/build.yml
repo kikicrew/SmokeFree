@@ -23,10 +23,19 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Test and build
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          test -n "$KS_B64" || { echo "RELEASE_KEYSTORE_BASE64 secret missing"; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          export RELEASE_KEYSTORE="$RUNNER_TEMP/release.p12"
+          gradle :app:testReleaseUnitTest :app:assembleRelease --stacktrace
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk SmokeFree.apk
+        run: cp app/build/outputs/apk/release/app-release.apk SmokeFree.apk
 
       - uses: actions/upload-artifact@v4
         with:
